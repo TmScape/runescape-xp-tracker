@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuneScape Auto XP Tracker</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #1a1410;
+            font-family: 'Merriweather', serif;
+            color: #FFE4A0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        .panel {
+            background: rgba(60, 40, 20, 0.95);
+            border: 3px solid #8B7355;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #6B5344;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            color: #ADD8E6;
+            margin-top: 8px;
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .video-section {
+            background: #000;
+            border: 3px solid #8B7355;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .video-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #FFD700;
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 10;
+        }
+        
+        video, canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            background: #5A4A3A;
+            color: #FFE4A0;
+            border: 2px solid #6B5344;
+            padding: 15px;
+            font-family: 'Merriweather', serif;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #6A5A4A;
+            border-color: #8B7355;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        button.primary {
+            background: #4A6A4A;
+            border-color: #5A8A5A;
+        }
+        
+        button.danger {
+            background: #6A4A4A;
+            border-color: #8A5A5A;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-box {
+            background: rgba(40, 30, 20, 0.6);
+            border: 2px solid #5A4A3A;
+            border-radius: 6px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #ADD8E6;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            color: #00FF00;
+            font-weight: bold;
+        }
+        
+        .stat-value.big {
+            font-size: 48px;
+        }
+        
+        .calibration {
+            background: rgba(70, 50, 30, 0.8);
+            border: 2px solid #8B7355;
+            border-radius: 6px;
+            padding: 20px;
+        }
+        
+        .calibration h3 {
+            color: #FFD700;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .slider-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        
+        .slider-box {
+            background: rgba(40, 30, 20, 0.6);
+            border: 2px solid #5A4A3A;
+            border-radius: 6px;
+            padding: 15px;
+        }
+        
+        .slider-box label {
+            display: block;
+            font-size: 13px;
+            color: #ADD8E6;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .slider-box input[type="range"] {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .slider-value {
+            text-align: center;
+            color: #FFD700;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .inventory-overlay {
+            position: absolute;
+            border: 3px solid #00FF00;
+            pointer-events: none;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.8);
+        }
+        
+        .selection-box {
+            position: absolute;
+            border: 3px dashed #FFD700;
+            background: rgba(255, 215, 0, 0.2);
+            pointer-events: none;
+        }
+        
+        .slot-grid {
+            position: absolute;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(7, 1fr);
+            width: 100%;
+            height: 100%;
+            gap: 1px;
+        }
+        
+        .slot {
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: white;
+            text-shadow: 0 0 4px black, 0 0 4px black;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .slot.filled {
+            background: rgba(0, 255, 0, 0.4);
+            border-color: #00FF00;
+            box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+        
+        .slot.empty {
+            background: rgba(255, 0, 0, 0.3);
+            border-color: #FF0000;
+        }
+        
+        .instructions {
+            background: rgba(70, 50, 30, 0.8);
+            border: 2px solid #8B7355;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .instructions h3 {
+            color: #FFD700;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+            font-size: 15px;
+            line-height: 2;
+            color: #ADD8E6;
+        }
+        
+        .instructions strong {
+            color: #FFD700;
+        }
+        
+        .item-presets {
+            background: rgba(40, 30, 20, 0.6);
+            border: 2px solid #5A4A3A;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .preset-title {
+            font-size: 14px;
+            color: #FFD700;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+        
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .preset-btn {
+            background: rgba(60, 50, 40, 0.8);
+            border: 2px solid #6B5344;
+            padding: 10px;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            color: #FFE4A0;
+            font-family: 'Merriweather', serif;
+            transition: all 0.2s;
+        }
+        
+        .preset-btn:hover {
+            background: #6A5A4A;
+            border-color: #8B7355;
+        }
+        
+        .preset-btn.active {
+            background: #4A6A4A;
+            border-color: #5A8A5A;
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #ADD8E6;
+            margin-top: 8px;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            text-align: center;
+            color: #ADD8E6;
+            font-size: 12px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #6B5344;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="panel">
+            <div class="header">
+                <h1>🎮 RuneScape Auto XP Tracker</h1>
+                <div class="subtitle">Automatic Visual Detection • Real-time XP Tracking</div>
+            </div>
+            
+            <div class="instructions" id="instructions">
+                <h3>📋 Quick Start Guide</h3>
+                <ol>
+                    <li><strong>Click "Start Screen Capture"</strong> and select your RuneScape window (or entire screen)</li>
+                    <li><strong>Click "Select Inventory"</strong> and drag a box around your inventory (all 28 slots)</li>
+                    <li><strong>Check the right panel</strong> - green boxes = filled, red boxes = empty</li>
+                    <li><strong>Choose your item type</strong> from the presets or set custom XP</li>
+                    <li><strong>Click "Start Tracking"</strong> when everything looks good!</li>
+                </ol>
+                <p style="margin-top: 15px; color: #FFD700;"><strong>Note:</strong> Use Microsoft Edge or Google Chrome for best results</p>
+            </div>
+            
+            <div class="controls-grid">
+                <button class="primary" onclick="startScreenCapture()" id="captureBtn">🎥 Start Screen Capture</button>
+                <button onclick="selectInventoryArea()" id="selectBtn" disabled>📦 Select Inventory</button>
+                <button onclick="toggleTrackingMode()" id="trackBtn" disabled>▶️ Start Tracking</button>
+                <button onclick="resetAllData()" class="danger">🔄 Reset Session</button>
+            </div>
+            
+            <div class="item-presets">
+                <div class="preset-title">🌳 Item Type Presets</div>
+                <div class="preset-grid">
+                    <button class="preset-btn active" onclick="setPreset('willow', 67.5, this)">Willow Logs (67.5)</button>
+                    <button class="preset-btn" onclick="setPreset('oak', 37.5, this)">Oak Logs (37.5)</button>
+                    <button class="preset-btn" onclick="setPreset('normal', 25, this)">Normal Logs (25)</button>
+                    <button class="preset-btn" onclick="setPreset('maple', 100, this)">Maple Logs (100)</button>
+                    <button class="preset-btn" onclick="setPreset('yew', 175, this)">Yew Logs (175)</button>
+                    <button class="preset-btn" onclick="setPreset('magic', 250, this)">Magic Logs (250)</button>
+                    <button class="preset-btn" onclick="setPreset('trout', 50, this)">Raw Trout (50)</button>
+                    <button class="preset-btn" onclick="setPreset('salmon', 70, this)">Raw Salmon (70)</button>
+                    <button class="preset-btn" onclick="setPreset('lobster', 90, this)">Raw Lobster (90)</button>
+                    <button class="preset-btn" onclick="setPreset('swordfish', 100, this)">Raw Swordfish (100)</button>
+                    <button class="preset-btn" onclick="setPreset('shark', 110, this)">Raw Shark (110)</button>
+                    <button class="preset-btn" onclick="setPreset('iron', 35, this)">Iron Ore (35)</button>
+                    <button class="preset-btn" onclick="setPreset('coal', 50, this)">Coal (50)</button>
+                    <button class="preset-btn" onclick="setPreset('gold', 65, this)">Gold Ore (65)</button>
+                    <button class="preset-btn" onclick="setPreset('mithril', 80, this)">Mithril Ore (80)</button>
+                </div>
+            </div>
+            
+            <div class="video-grid">
+                <div class="video-section" id="videoContainer">
+                    <div class="video-label">Your Game Screen</div>
+                    <video id="videoPreview" autoplay playsinline muted></video>
+                    <div id="selectionBox" class="selection-box" style="display: none;"></div>
+                    <div id="inventoryOverlay" class="inventory-overlay" style="display: none;">
+                        <div id="slotGrid" class="slot-grid"></div>
+                    </div>
+                </div>
+                
+                <div class="video-section">
+                    <div class="video-label">Detection View (Live Preview)</div>
+                    <canvas id="debugCanvas" width="800" height="1400"></canvas>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-label">Items Detected</div>
+                    <div class="stat-value big" id="detectedCount">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Total XP</div>
+                    <div class="stat-value" id="totalXP">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">XP / Hour</div>
+                    <div class="stat-value" id="xpRate">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Session Time</div>
+                    <div class="stat-value" id="sessionTime">0:00</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="calibration">
+                <h3>⚙️ Advanced Settings</h3>
+                
+                <div class="slider-grid">
+                    <div class="slider-box">
+                        <label>Brightness Threshold</label>
+                        <input type="range" id="brightnessSlider" min="10" max="200" value="150" oninput="updateDetectionSettings()">
+                        <div class="slider-value" id="brightnessValue">150</div>
+                        <div class="help-text">
+                            Increase if empty slots are detected as filled
+                        </div>
+                    </div>
+                    
+                    <div class="slider-box">
+                        <label>Color Variance</label>
+                        <input type="range" id="varianceSlider" min="0" max="500" value="29" oninput="updateDetectionSettings()">
+                        <div class="slider-value" id="varianceValue">29</div>
+                        <div class="help-text">
+                            Helps detect colorful items vs background
+                        </div>
+                    </div>
+                    
+                    <div class="slider-box">
+                        <label>Custom XP per Item</label>
+                        <input type="range" id="xpSlider" min="1" max="300" value="67.5" step="0.5" oninput="updateXPSettings()">
+                        <div class="slider-value" id="xpValue">67.5</div>
+                        <div class="help-text">
+                            Override preset XP values
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <p>💡 <strong>Pro Tip:</strong> If detection is incorrect, adjust the Brightness and Color Variance sliders until the green/red boxes match your actual inventory</p>
+                <p style="margin-top: 10px;">Open source XP tracker • Compatible with OSRS, 2004scape, and other RuneScape variants</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        const state = {
+            stream: null,
+            inventoryRegion: null,
+            isSelecting: false,
+            isTracking: false,
+            startX: 0,
+            startY: 0,
+            
+            brightnessThreshold: 150,
+            varianceThreshold: 29,
+            xpPerItem: 67.5,
+            checkInterval: 1000,
+            
+            lastCount: 0,
+            totalXP: 0,
+            sessionStart: null,
+            
+            trackingTimer: null,
+            sessionTimer: null,
+            livePreviewTimer: null
+        };
+        
+        // DOM elements
+        const video = document.getElementById('videoPreview');
+        const debugCanvas = document.getElementById('debugCanvas');
+        const debugCtx = debugCanvas.getContext('2d');
+        const analysisCanvas = document.createElement('canvas');
+        const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
+        
+        // Start screen capture
+        async function startScreenCapture() {
+            try {
+                state.stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { cursor: "never" },
+                    audio: false
+                });
+                
+                video.srcObject = state.stream;
+                
+                video.onloadedmetadata = () => {
+                    document.getElementById('captureBtn').disabled = true;
+                    document.getElementById('selectBtn').disabled = false;
+                    document.getElementById('instructions').style.display = 'none';
+                };
+                
+                state.stream.getVideoTracks()[0].onended = () => {
+                    stopTrackingMode();
+                    alert('Screen capture ended. Click "Start Screen Capture" to resume.');
+                };
+                
+            } catch (err) {
+                console.error('Capture error:', err);
+                alert('Failed to capture screen!\n\nMake sure you:\n1. Use Microsoft Edge or Google Chrome\n2. Click "Allow" when prompted\n3. Select your game window or entire screen');
+            }
+        }
+        
+        // Select inventory area
+        function selectInventoryArea() {
+            const container = document.getElementById('videoContainer');
+            const selectBtn = document.getElementById('selectBtn');
+            
+            if (!state.isSelecting) {
+                state.isSelecting = true;
+                container.style.cursor = 'crosshair';
+                selectBtn.textContent = '❌ Cancel';
+                
+                container.addEventListener('mousedown', handleMouseDown);
+                container.addEventListener('mousemove', handleMouseMove);
+                container.addEventListener('mouseup', handleMouseUp);
+            } else {
+                cancelSelection();
+            }
+        }
+        
+        function cancelSelection() {
+            const container = document.getElementById('videoContainer');
+            const selectBtn = document.getElementById('selectBtn');
+            
+            state.isSelecting = false;
+            container.style.cursor = 'default';
+            selectBtn.textContent = '📦 Select Inventory';
+            
+            container.removeEventListener('mousedown', handleMouseDown);
+            container.removeEventListener('mousemove', handleMouseMove);
+            container.removeEventListener('mouseup', handleMouseUp);
+        }
+        
+        function handleMouseDown(e) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            state.startX = e.clientX - rect.left;
+            state.startY = e.clientY - rect.top;
+        }
+        
+        function handleMouseMove(e) {
+            if (e.buttons !== 1) return;
+            
+            const rect = e.currentTarget.getBoundingClientRect();
+            const currentX = e.clientX - rect.left;
+            const currentY = e.clientY - rect.top;
+            
+            const box = document.getElementById('selectionBox');
+            box.style.display = 'block';
+            box.style.left = Math.min(state.startX, currentX) + 'px';
+            box.style.top = Math.min(state.startY, currentY) + 'px';
+            box.style.width = Math.abs(currentX - state.startX) + 'px';
+            box.style.height = Math.abs(currentY - state.startY) + 'px';
+        }
+        
+        function handleMouseUp(e) {
+            const rect = document.getElementById('videoContainer').getBoundingClientRect();
+            const videoRect = video.getBoundingClientRect();
+            const endX = e.clientX - rect.left;
+            const endY = e.clientY - rect.top;
+            
+            const scaleX = video.videoWidth / videoRect.width;
+            const scaleY = video.videoHeight / videoRect.height;
+            const offsetX = videoRect.left - rect.left;
+            const offsetY = videoRect.top - rect.top;
+            
+            state.inventoryRegion = {
+                x: (Math.min(state.startX, endX) - offsetX) * scaleX,
+                y: (Math.min(state.startY, endY) - offsetY) * scaleY,
+                width: Math.abs(endX - state.startX) * scaleX,
+                height: Math.abs(endY - state.startY) * scaleY
+            };
+            
+            const overlay = document.getElementById('inventoryOverlay');
+            overlay.style.display = 'block';
+            overlay.style.left = Math.min(state.startX, endX) + 'px';
+            overlay.style.top = Math.min(state.startY, endY) + 'px';
+            overlay.style.width = Math.abs(endX - state.startX) + 'px';
+            overlay.style.height = Math.abs(endY - state.startY) + 'px';
+            
+            createSlotGrid();
+            cancelSelection();
+            document.getElementById('trackBtn').disabled = false;
+            
+            // Start live preview
+            state.livePreviewTimer = setInterval(performDetection, 100);
+        }
+        
+        function createSlotGrid() {
+            const grid = document.getElementById('slotGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 28; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.id = `slot-${i}`;
+                grid.appendChild(slot);
+            }
+        }
+        
+        // Detection
+        function performDetection() {
+            if (!state.inventoryRegion || !video.videoWidth) return;
+            
+            analysisCanvas.width = state.inventoryRegion.width;
+            analysisCanvas.height = state.inventoryRegion.height;
+            
+            analysisCtx.drawImage(
+                video,
+                state.inventoryRegion.x, state.inventoryRegion.y,
+                state.inventoryRegion.width, state.inventoryRegion.height,
+                0, 0,
+                state.inventoryRegion.width, state.inventoryRegion.height
+            );
+            
+            // Draw zoomed version
+            debugCtx.fillStyle = '#000';
+            debugCtx.fillRect(0, 0, debugCanvas.width, debugCanvas.height);
+            debugCtx.drawImage(analysisCanvas, 0, 0, debugCanvas.width, debugCanvas.height);
+            
+            const slotW = state.inventoryRegion.width / 4;
+            const slotH = state.inventoryRegion.height / 7;
+            
+            let filledCount = 0;
+            
+            for (let row = 0; row < 7; row++) {
+                for (let col = 0; col < 4; col++) {
+                    const x = col * slotW + slotW * 0.25;
+                    const y = row * slotH + slotH * 0.25;
+                    const w = slotW * 0.5;
+                    const h = slotH * 0.5;
+                    
+                    const imageData = analysisCtx.getImageData(x, y, w, h);
+                    const brightness = calculateBrightness(imageData);
+                    const variance = calculateVariance(imageData);
+                    
+                    const isFilled = brightness > state.brightnessThreshold || variance > state.varianceThreshold;
+                    
+                    if (isFilled) filledCount++;
+                    
+                    const idx = row * 4 + col;
+                    const slot = document.getElementById(`slot-${idx}`);
+                    if (slot) {
+                        slot.className = 'slot ' + (isFilled ? 'filled' : 'empty');
+                        slot.textContent = Math.round(brightness);
+                    }
+                    
+                    // Draw on debug canvas
+                    const dx = col * (debugCanvas.width / 4);
+                    const dy = row * (debugCanvas.height / 7);
+                    const dw = debugCanvas.width / 4;
+                    const dh = debugCanvas.height / 7;
+                    
+                    debugCtx.strokeStyle = isFilled ? '#00FF00' : '#FF0000';
+                    debugCtx.lineWidth = 3;
+                    debugCtx.strokeRect(dx, dy, dw, dh);
+                    
+                    debugCtx.fillStyle = '#FFD700';
+                    debugCtx.font = 'bold 20px monospace';
+                    debugCtx.fillText(Math.round(brightness), dx + 10, dy + 30);
+                    debugCtx.fillText(`V:${Math.round(variance)}`, dx + 10, dy + 55);
+                }
+            }
+            
+            document.getElementById('detectedCount').textContent = filledCount;
+            return filledCount;
+        }
+        
+        function calculateBrightness(imageData) {
+            const data = imageData.data;
+            let total = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                total += (data[i] + data[i+1] + data[i+2]) / 3;
+            }
+            return total / (data.length / 4);
+        }
+        
+        function calculateVariance(imageData) {
+            const data = imageData.data;
+            let total = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const max = Math.max(data[i], data[i+1], data[i+2]);
+                const min = Math.min(data[i], data[i+1], data[i+2]);
+                total += (max - min);
+            }
+            return total / (data.length / 4);
+        }
+        
+        // Tracking
+        function toggleTrackingMode() {
+            if (!state.isTracking) {
+                startTrackingMode();
+            } else {
+                stopTrackingMode();
+            }
+        }
+        
+        function startTrackingMode() {
+            state.isTracking = true;
+            state.sessionStart = Date.now();
+            
+            document.getElementById('trackBtn').textContent = '⏸️ Stop Tracking';
+            document.getElementById('trackBtn').classList.add('primary');
+            
+            state.trackingTimer = setInterval(trackXPGains, state.checkInterval);
+            state.sessionTimer = setInterval(updateSessionTimer, 1000);
+        }
+        
+        function stopTrackingMode() {
+            state.isTracking = false;
+            
+            document.getElementById('trackBtn').textContent = '▶️ Start Tracking';
+            document.getElementById('trackBtn').classList.remove('primary');
+            
+            clearInterval(state.trackingTimer);
+            clearInterval(state.sessionTimer);
+        }
+        
+        function trackXPGains() {
+            const count = performDetection();
+            
+            if (count > state.lastCount) {
+                const gained = count - state.lastCount;
+                const xp = gained * state.xpPerItem;
+                state.totalXP += xp;
+                document.getElementById('totalXP').textContent = Math.round(state.totalXP).toLocaleString();
+            }
+            
+            state.lastCount = count;
+            
+            if (state.sessionStart) {
+                const hours = (Date.now() - state.sessionStart) / 3600000;
+                const rate = hours > 0 ? Math.round(state.totalXP / hours) : 0;
+                document.getElementById('xpRate').textContent = rate.toLocaleString();
+            }
+        }
+        
+        function updateSessionTimer() {
+            if (!state.sessionStart) return;
+            const elapsed = Date.now() - state.sessionStart;
+            const mins = Math.floor(elapsed / 60000);
+            const secs = Math.floor((elapsed % 60000) / 1000);
+            document.getElementById('sessionTime').textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+        }
+        
+        // Settings updates
+        function updateDetectionSettings() {
+            state.brightnessThreshold = parseInt(document.getElementById('brightnessSlider').value);
+            state.varianceThreshold = parseInt(document.getElementById('varianceSlider').value);
+            
+            document.getElementById('brightnessValue').textContent = state.brightnessThreshold;
+            document.getElementById('varianceValue').textContent = state.varianceThreshold;
+        }
+        
+        function updateXPSettings() {
+            state.xpPerItem = parseFloat(document.getElementById('xpSlider').value);
+            document.getElementById('xpValue').textContent = state.xpPerItem;
+            
+            // Remove active class from all presets
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+        }
+        
+        function setPreset(name, xpValue, button) {
+            state.xpPerItem = xpValue;
+            document.getElementById('xpSlider').value = xpValue;
+            document.getElementById('xpValue').textContent = xpValue;
+            
+            // Update active button
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+        }
+        
+        // Reset
+        function resetAllData() {
+            if (confirm('Reset all session data? This cannot be undone!')) {
+                stopTrackingMode();
+                state.totalXP = 0;
+                state.lastCount = 0;
+                state.sessionStart = null;
+                document.getElementById('totalXP').textContent = '0';
+                document.getElementById('xpRate').textContent = '0';
+                document.getElementById('sessionTime').textContent = '0:00';
+            }
+        }
+    </script>
+</body>
+</html>
